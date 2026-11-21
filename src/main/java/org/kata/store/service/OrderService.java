@@ -1,6 +1,7 @@
 package org.kata.store.service;
 
 import org.kata.store.domain.Order;
+import org.kata.store.exception.OrderNotFoundException;
 import org.kata.store.exception.UserNotFoundException;
 import org.kata.store.repository.OrderRepository;
 import org.kata.store.repository.UserRepository;
@@ -25,7 +26,8 @@ public class OrderService {
     }
 
     public void advanceOrder(long orderId) {
-        Order order = orderRepository.findById(orderId).orElseThrow();
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new OrderNotFoundException(orderId));
         orderRepository.save(order.advance());
     }
 
