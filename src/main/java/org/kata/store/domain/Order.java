@@ -1,6 +1,7 @@
 package org.kata.store.domain;
 
 import org.kata.store.exception.InvalidPriceException;
+import org.kata.store.exception.InvalidStatusTransitionException;
 
 import java.math.BigDecimal;
 
@@ -15,6 +16,10 @@ public record Order(long id, long userId, OrderStatus status, BigDecimal price) 
     }
 
     public Order advance() {
+        if (status == OrderStatus.DELIVERED) {
+            throw new InvalidStatusTransitionException(
+                    "Order " + id + " is already DELIVERED and cannot change its status");
+        }
         return withStatus(status.next());
     }
 
