@@ -17,10 +17,12 @@ public class OrderService {
         this.orderRepository = orderRepository;
     }
 
-    public void createOrder(long userId, BigDecimal price) {
+    public Order createOrder(long userId, BigDecimal price) {
         if (!userRepository.existsById(userId)) {
             throw new UserNotFoundException(userId);
         }
-        orderRepository.save(Order.create(orderRepository.nextId(), userId, price));
+        Order order = Order.create(orderRepository.nextId(), userId, price);
+        orderRepository.save(order);
+        return order;
     }
 }
