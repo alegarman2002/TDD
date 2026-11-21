@@ -58,7 +58,10 @@ public class OrderSteps {
 
     @When("el usuario {long} crea un pedido de {bigdecimal} euros")
     public void elUsuarioCreaUnPedido(long userId, BigDecimal price) {
-        attempt(() -> currentOrderId = orderService.createOrder(userId, price).id());
+        attempt(() -> {
+            Order created = orderService.createOrder(userId, price);
+            currentOrderId = created.id();
+        });
     }
 
     @When("avanzo el pedido")
