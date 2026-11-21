@@ -93,6 +93,23 @@ class OrderTest {
         assertEquals("Order 10 is already DELIVERED and cannot change its status", exception.getMessage());
     }
 
+    @ParameterizedTest(name = "{0} -> {1}")
+    @CsvSource({
+            "DRAFT,      PROCESSED",
+            "PROCESSED,  DISPATCHED",
+            "DISPATCHED, DELIVERED"
+    })
+    void shouldMoveToRequestedStatusWhenItIsTheNextOne(OrderStatus current, OrderStatus target) {
+        // Arrange
+        Order order = orderIn(current);
+
+        // Act
+        Order moved = order.moveTo(target);
+
+        // Assert
+        assertEquals(target, moved.status());
+    }
+
     private static Order orderIn(OrderStatus status) {
         return new Order(ORDER_ID, USER_ID, status, PRICE);
     }
