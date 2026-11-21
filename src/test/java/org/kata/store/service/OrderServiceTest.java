@@ -63,4 +63,17 @@ class OrderServiceTest {
         // Assert
         verify(orderRepository).save(new Order(ORDER_ID, USER_ID, OrderStatus.DRAFT, PRICE));
     }
+
+    @Test
+    void shouldReturnCreatedOrderWithGeneratedId() {
+        // Arrange
+        when(userRepository.existsById(USER_ID)).thenReturn(true);
+        when(orderRepository.nextId()).thenReturn(ORDER_ID);
+
+        // Act
+        Order created = orderService.createOrder(USER_ID, PRICE);
+
+        // Assert
+        assertEquals(new Order(ORDER_ID, USER_ID, OrderStatus.DRAFT, PRICE), created);
+    }
 }
