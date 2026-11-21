@@ -2,6 +2,7 @@ package org.kata.store.domain;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.kata.store.exception.InvalidPriceException;
 
@@ -59,5 +60,22 @@ class OrderTest {
 
         // Assert
         assertEquals("Order price is required", exception.getMessage());
+    }
+
+    @ParameterizedTest(name = "{0} -> {1}")
+    @CsvSource({"DRAFT, PROCESSED"})
+    void shouldAdvanceToNextStatus(OrderStatus current, OrderStatus expectedNext) {
+        // Arrange
+        Order order = orderIn(current);
+
+        // Act
+        Order advanced = order.advance();
+
+        // Assert
+        assertEquals(expectedNext, advanced.status());
+    }
+
+    private static Order orderIn(OrderStatus status) {
+        return new Order(ORDER_ID, USER_ID, status, PRICE);
     }
 }
