@@ -2,7 +2,7 @@ package org.kata.store.exception;
 
 import org.kata.store.domain.OrderStatus;
 
-public class InvalidStatusTransitionException extends RuntimeException {
+public class InvalidStatusTransitionException extends StoreException {
 
     private InvalidStatusTransitionException(String message) {
         super(message);

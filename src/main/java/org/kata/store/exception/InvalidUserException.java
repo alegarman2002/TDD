@@ -1,6 +1,6 @@
 package org.kata.store.exception;
 
-public class InvalidUserException extends RuntimeException {
+public class InvalidUserException extends StoreException {
 
     private InvalidUserException(String message) {
         super(message);
