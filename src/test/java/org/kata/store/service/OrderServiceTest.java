@@ -144,6 +144,18 @@ class OrderServiceTest {
         assertEquals("Order with id 10 does not exist", exception.getMessage());
     }
 
+    @Test
+    void shouldChangeOrderStatusWhenTargetIsTheNextOne() {
+        // Arrange
+        when(orderRepository.findById(ORDER_ID)).thenReturn(Optional.of(orderIn(OrderStatus.PROCESSED)));
+
+        // Act
+        orderService.changeStatus(ORDER_ID, OrderStatus.DISPATCHED);
+
+        // Assert
+        verify(orderRepository).save(orderIn(OrderStatus.DISPATCHED));
+    }
+
     private static Order orderIn(OrderStatus status) {
         return new Order(ORDER_ID, USER_ID, status, PRICE);
     }
