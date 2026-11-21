@@ -4,11 +4,15 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.kata.store.domain.User;
+import org.kata.store.exception.UserAlreadyExistsException;
 import org.kata.store.repository.UserRepository;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class UserServiceTest {
@@ -34,5 +38,18 @@ class UserServiceTest {
 
         // Assert
         verify(userRepository).save(new User(USER_ID, NAME, SURNAME));
+    }
+
+    @Test
+    void shouldRejectUserWithDuplicatedId() {
+        // Arrange
+        when(userRepository.existsById(USER_ID)).thenReturn(true);
+
+        // Act
+        UserAlreadyExistsException exception = assertThrows(UserAlreadyExistsException.class,
+                () -> userService.register(USER_ID, NAME, SURNAME));
+
+        // Assert
+        assertEquals("User with id 1 already exists", exception.getMessage());
     }
 }
