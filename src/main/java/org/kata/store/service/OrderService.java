@@ -24,6 +24,11 @@ public class OrderService {
         return order;
     }
 
+    public void advanceOrder(long orderId) {
+        Order order = orderRepository.findById(orderId).orElseThrow();
+        orderRepository.save(order.advance());
+    }
+
     private void ensureUserExists(long userId) {
         if (!userRepository.existsById(userId)) {
             throw new UserNotFoundException(userId);
