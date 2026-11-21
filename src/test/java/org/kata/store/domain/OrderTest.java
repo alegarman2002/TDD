@@ -40,6 +40,18 @@ class OrderTest {
     }
 
     @Test
+    void shouldAcceptSmallestPositivePrice() {
+        // Arrange
+        BigDecimal oneCent = new BigDecimal("0.01");
+
+        // Act
+        Order order = Order.create(ORDER_ID, USER_ID, oneCent);
+
+        // Assert
+        assertEquals(oneCent, order.price());
+    }
+
+    @Test
     void shouldRejectNullPrice() {
         // Act
         InvalidPriceException exception = assertThrows(InvalidPriceException.class,
