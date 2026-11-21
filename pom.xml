@@ -17,6 +17,7 @@
         <maven.compiler.target>21</maven.compiler.target>
         <sonar.projectKey>kata-store</sonar.projectKey>
         <sonar.projectName>kata-store</sonar.projectName>
+        <sonar.coverage.jacoco.xmlReportPaths>${project.build.directory}/site/jacoco/jacoco.xml</sonar.coverage.jacoco.xmlReportPaths>
         <junit.version>5.14.2</junit.version>
         <cucumber.version>7.34.9</cucumber.version>
         <testcontainers.version>1.21.4</testcontainers.version>
