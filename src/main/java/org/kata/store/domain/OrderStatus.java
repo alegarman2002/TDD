@@ -10,6 +10,10 @@ public enum OrderStatus {
     DISPATCHED,
     DELIVERED;
 
+    public boolean isFinal() {
+        return this == DELIVERED;
+    }
+
     public OrderStatus next() {
         return values()[ordinal() + 1];
     }

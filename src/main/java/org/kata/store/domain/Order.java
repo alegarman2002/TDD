@@ -16,9 +16,8 @@ public record Order(long id, long userId, OrderStatus status, BigDecimal price) 
     }
 
     public Order advance() {
-        if (status == OrderStatus.DELIVERED) {
-            throw new InvalidStatusTransitionException(
-                    "Order " + id + " is already DELIVERED and cannot change its status");
+        if (status.isFinal()) {
+            throw InvalidStatusTransitionException.fromFinalStatus(id, status);
         }
         return withStatus(status.next());
     }
