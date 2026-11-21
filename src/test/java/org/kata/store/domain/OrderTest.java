@@ -110,6 +110,25 @@ class OrderTest {
         assertEquals(target, moved.status());
     }
 
+    @ParameterizedTest(name = "{0} -> {1}")
+    @CsvSource({
+            "DRAFT,     DISPATCHED, PROCESSED",
+            "DRAFT,     DELIVERED,  PROCESSED",
+            "PROCESSED, DELIVERED,  DISPATCHED"
+    })
+    void shouldNotSkipStatus(OrderStatus current, OrderStatus skippedTarget, OrderStatus expectedNext) {
+        // Arrange
+        Order order = orderIn(current);
+
+        // Act
+        InvalidStatusTransitionException exception = assertThrows(InvalidStatusTransitionException.class,
+                () -> order.moveTo(skippedTarget));
+
+        // Assert
+        assertEquals("Order 10 cannot move from %s to %s: the next status is %s"
+                .formatted(current, skippedTarget, expectedNext), exception.getMessage());
+    }
+
     private static Order orderIn(OrderStatus status) {
         return new Order(ORDER_ID, USER_ID, status, PRICE);
     }
