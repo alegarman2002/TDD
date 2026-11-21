@@ -1,5 +1,7 @@
 package org.kata.store.domain;
 
+import java.util.Optional;
+
 /**
  * Lifecycle of an order. The declaration order IS the flow:
  * DRAFT -> PROCESSED -> DISPATCHED -> DELIVERED.
@@ -14,7 +16,7 @@ public enum OrderStatus {
         return this == DELIVERED;
     }
 
-    public OrderStatus next() {
-        return values()[ordinal() + 1];
+    public Optional<OrderStatus> next() {
+        return isFinal() ? Optional.empty() : Optional.of(values()[ordinal() + 1]);
     }
 }

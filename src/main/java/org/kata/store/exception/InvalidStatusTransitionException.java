@@ -13,8 +13,9 @@ public class InvalidStatusTransitionException extends RuntimeException {
                 "Order %d is already %s and cannot change its status".formatted(orderId, status));
     }
 
-    public static InvalidStatusTransitionException notAllowed(long orderId, OrderStatus from, OrderStatus to) {
+    public static InvalidStatusTransitionException notAllowed(long orderId, OrderStatus from, OrderStatus to,
+                                                              OrderStatus expectedNext) {
         return new InvalidStatusTransitionException(
-                "Order %d cannot move from %s to %s: the next status is %s".formatted(orderId, from, to, from.next()));
+                "Order %d cannot move from %s to %s: the next status is %s".formatted(orderId, from, to, expectedNext));
     }
 }

@@ -16,20 +16,20 @@ public record Order(long id, long userId, OrderStatus status, BigDecimal price) 
     }
 
     public Order advance() {
-        if (status.isFinal()) {
-            throw InvalidStatusTransitionException.fromFinalStatus(id, status);
-        }
-        return withStatus(status.next());
+        return withStatus(nextStatus());
     }
 
     public Order moveTo(OrderStatus target) {
-        if (status.isFinal()) {
-            throw InvalidStatusTransitionException.fromFinalStatus(id, status);
-        }
-        if (target != status.next()) {
-            throw InvalidStatusTransitionException.notAllowed(id, status, target);
+        OrderStatus next = nextStatus();
+        if (target != next) {
+            throw InvalidStatusTransitionException.notAllowed(id, status, target, next);
         }
         return withStatus(target);
+    }
+
+    private OrderStatus nextStatus() {
+        return status.next()
+                .orElseThrow(() -> InvalidStatusTransitionException.fromFinalStatus(id, status));
     }
 
     private Order withStatus(OrderStatus newStatus) {
