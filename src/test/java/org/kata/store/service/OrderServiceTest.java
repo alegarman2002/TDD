@@ -13,6 +13,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -115,6 +116,18 @@ class OrderServiceTest {
 
         // Assert
         verify(orderRepository, never()).save(any());
+    }
+
+    @Test
+    void shouldAdvanceOrderToNextStatus() {
+        // Arrange
+        when(orderRepository.findById(ORDER_ID)).thenReturn(Optional.of(orderIn(OrderStatus.DRAFT)));
+
+        // Act
+        orderService.advanceOrder(ORDER_ID);
+
+        // Assert
+        verify(orderRepository).save(orderIn(OrderStatus.PROCESSED));
     }
 
     private static Order orderIn(OrderStatus status) {
