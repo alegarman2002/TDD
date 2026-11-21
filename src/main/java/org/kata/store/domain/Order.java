@@ -7,6 +7,9 @@ import java.math.BigDecimal;
 public record Order(long id, long userId, OrderStatus status, BigDecimal price) {
 
     public Order {
+        if (price == null) {
+            throw new InvalidPriceException("Order price is required");
+        }
         if (price.compareTo(BigDecimal.ZERO) <= 0) {
             throw new InvalidPriceException("Order price must be greater than 0 but was " + price.toPlainString());
         }
