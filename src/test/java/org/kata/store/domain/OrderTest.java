@@ -38,4 +38,14 @@ class OrderTest {
         // Assert
         assertEquals("Order price must be greater than 0 but was " + invalidPrice, exception.getMessage());
     }
+
+    @Test
+    void shouldRejectNullPrice() {
+        // Act
+        InvalidPriceException exception = assertThrows(InvalidPriceException.class,
+                () -> Order.create(ORDER_ID, USER_ID, null));
+
+        // Assert
+        assertEquals("Order price is required", exception.getMessage());
+    }
 }
