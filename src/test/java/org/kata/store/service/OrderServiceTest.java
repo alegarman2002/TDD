@@ -6,6 +6,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.kata.store.domain.Order;
 import org.kata.store.domain.OrderStatus;
 import org.kata.store.exception.InvalidPriceException;
+import org.kata.store.exception.OrderNotFoundException;
 import org.kata.store.exception.UserNotFoundException;
 import org.kata.store.repository.OrderRepository;
 import org.kata.store.repository.UserRepository;
@@ -128,6 +129,19 @@ class OrderServiceTest {
 
         // Assert
         verify(orderRepository).save(orderIn(OrderStatus.PROCESSED));
+    }
+
+    @Test
+    void shouldRejectAdvanceOfUnknownOrder() {
+        // Arrange
+        when(orderRepository.findById(ORDER_ID)).thenReturn(Optional.empty());
+
+        // Act
+        OrderNotFoundException exception = assertThrows(OrderNotFoundException.class,
+                () -> orderService.advanceOrder(ORDER_ID));
+
+        // Assert
+        assertEquals("Order with id 10 does not exist", exception.getMessage());
     }
 
     private static Order orderIn(OrderStatus status) {
