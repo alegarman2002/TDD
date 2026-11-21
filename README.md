@@ -96,11 +96,11 @@ La nota máxima es 10 y para aprobar hace falta un 5.
 
 ## Antes de entregar
 
-- [ ] `mvn clean verify` termina en `BUILD SUCCESS`.
-- [ ] El historial de commits muestra las fases rojo, verde y refactor.
+- [x] `mvn clean verify` termina en `BUILD SUCCESS`.
+- [x] El historial de commits muestra las fases rojo, verde y refactor.
 - [ ] La cobertura en SonarQube es ≥ 80 % y la captura está en este README.
-- [ ] No hay ningún token ni contraseña en el repositorio.
-- [ ] Los tests siguen el patrón AAA y tienen nombres que explican el comportamiento.
+- [x] No hay ningún token ni contraseña en el repositorio.
+- [x] Los tests siguen el patrón AAA y tienen nombres que explican el comportamiento.
 
 ## Material de referencia del taller
 
@@ -119,6 +119,118 @@ Tenéis las diapositivas subidas en la raíz de este proyecto ;)
 
 Tienes ejemplos resueltos de Mockito, Cucumber y Testcontainers en la rama `feat/tennis` de este repositorio.
 
+---
+
+# Mi solución
+
+## Resumen
+
+| | |
+|---|---|
+| Tests | **67 en verde**: 55 unitarios (JUnit 5 + Mockito), 9 escenarios de Cucumber y 3 de integración |
+| Cobertura (JaCoCo) | **100 %** de líneas, instrucciones y ramas (91/91 líneas, 18/18 ramas) |
+| Historial | 22 commits `red`, 22 `green`, 9 `refactor` y 6 `test` (casos límite) |
+| Extra | Cucumber con 9 escenarios ejecutándose con sus steps |
+
+## Diseño
+
+```
+org.kata.store
+├── domain        User, Order (records inmutables) y OrderStatus (enum con la regla de transición)
+├── exception     StoreException y sus hijas: una excepción por regla de negocio, con mensaje claro
+├── repository    UserRepository, OrderRepository (interfaces = dependencias que se mockean)
+│   └── inmemory  InMemoryUserRepository, InMemoryOrderRepository (implementaciones reales)
+└── service       UserService, OrderService (lógica de negocio, reciben los repositorios por constructor)
+```
+
+Decisiones principales:
+
+- **La regla de transición vive en el dominio.** `OrderStatus` sabe cuál es su siguiente estado (`next()`) y si es final
+  (`isFinal()`); `Order` la aplica en `advance()` (avanzar) y `moveTo(target)` (cambiar a un estado concreto, que
+  solo se permite si es el siguiente). Así saltar, retroceder o tocar un pedido `DELIVERED` es imposible desde
+  cualquier punto de entrada. Salió en el refactor `extract status transition to OrderStatus`.
+- **Entidades inmutables.** `Order` es un `record`: cambiar de estado devuelve un pedido nuevo, que el servicio guarda.
+  Las validaciones están en el constructor compacto, así que no puede existir un `User` o un `Order` inválido.
+- **Precio con `BigDecimal`**, no `double`, para no perder céntimos; se valida con `signum()` (sin números mágicos).
+- **Ids de pedido generados por el repositorio** (`nextId()`), de modo que en los tests se pueden fijar con un stub.
+- **SOLID:** cada servicio tiene una responsabilidad, depende de interfaces (inversión de dependencias) y las
+  interfaces solo tienen los métodos que hacen falta (segregación). Las excepciones construyen su propio mensaje.
+
+## Reglas implementadas y dónde se prueban
+
+| Requisito | Test unitario | Otros niveles |
+|---|---|---|
+| Alta de usuario con id, nombre y apellidos | `UserTest`, `UserServiceTest.shouldSaveNewUser` | IT |
+| Nombre y apellidos obligatorios (nulo, vacío o en blanco) | `UserTest` (parametrizados) | — |
+| No dos usuarios con el mismo id | `UserServiceTest` | IT |
+| Un pedido nuevo empieza en `DRAFT` | `OrderTest`, `OrderServiceTest` | Cucumber |
+| Solo se crean pedidos de usuarios existentes | `OrderServiceTest` | IT, Cucumber |
+| Precio > 0 (0, 0.00, -0.01, negativos, nulo; 0.01 se acepta) | `OrderTest`, `OrderServiceTest` | Cucumber |
+| Avanzar al siguiente estado | `OrderTest`, `OrderServiceTest` | IT, Cucumber |
+| No saltar, no retroceder, no quedarse igual | `OrderTest`, `OrderServiceTest` | Cucumber |
+| `DELIVERED` es final | `OrderTest`, `OrderServiceTest` | Cucumber |
+| Pedido inexistente | `OrderServiceTest` | — |
+
+## Cómo están hechos los tests
+
+- **AAA** marcado con comentarios `// Arrange`, `// Act`, `// Assert` en todos los tests.
+- **Un comportamiento por test** y nombres que lo describen (`shouldNotSkipStatus`, `shouldNotSaveOrderWithInvalidPrice`…).
+  Los casos límite se agrupan con `@ParameterizedTest` (`@ValueSource`, `@NullAndEmptySource`, `@CsvSource`, `@EnumSource`).
+- **FIRST:** sin estado compartido (cada test crea sus objetos en `@BeforeEach` o en el propio test), sin red,
+  ficheros ni reloj, y la suite completa tarda unos 2 segundos (casi todo es el arranque de Mockito).
+- **Mockito solo para los repositorios**, nunca para la clase bajo prueba, con `MockitoExtension` (strict stubs):
+  - *Stub* (`when(...).thenReturn(...)`) para fijar lo que devuelve la dependencia: usuario existente o no, id generado, pedido encontrado.
+  - *Mock* (`verify(...)`) solo cuando el comportamiento que se prueba es la interacción: que se guarda el pedido
+    correcto o que **no** se guarda nada (`never()`) cuando una regla falla.
+- **Integración sin mocks** (`OrderRegistryIT`, con `maven-failsafe-plugin`): servicios reales y repositorios en memoria
+  reales. Flujo completo: alta de usuario → pedido → `PROCESSED` → `DISPATCHED` → `DELIVERED`, leyendo el estado final
+  del repositorio.
+- **Cucumber** (`orders.feature` y `OrderSteps`): los requisitos escritos en Gherkin se ejecutan contra la aplicación real.
+  Incluye un `Scenario Outline` con los tres avances de estado y escenarios para cada regla que se rechaza.
+
+## El ciclo TDD en el historial
+
+```bash
+git log --oneline --reverse
+```
+
+Cada comportamiento sigue `red: <test>` → `green: <test>` → `refactor: <qué mejora>`. Cosas que se ven en el historial:
+
+- Los commits `red` solo tocan tests; el código de producción aparece en el `green` siguiente.
+- **Fake it y triangulación:** `green: shouldAdvanceToNextStatus (DRAFT -> PROCESSED)` devuelve `PROCESSED` a fuego;
+  el siguiente `red` añade los otros dos avances y obliga a generalizar.
+- **Un test que encontró un fallo real:** `red: shouldNotMoveDeliveredOrderToAnyStatus` falló con
+  `ArrayIndexOutOfBoundsException`, y el refactor posterior hizo `next()` seguro con `Optional`.
+- **Refactors con todo en verde:** extraer validaciones, mover la transición a `OrderStatus`, quitar duplicados en los
+  servicios y crear la jerarquía `StoreException`.
+- Los commits `test:` añaden casos límite que **ya** pasaban por diseño (precio 0.01, retroceder, no guardar cuando se
+  rechaza…). Se marcan aparte para no fingir un rojo que no existió.
+
+## Cómo ejecutarlo
+
+No hace falta tener Maven instalado: el proyecto incluye el *Maven Wrapper* (usa `mvnw.cmd` en Windows).
+
+| Comando | Qué ejecuta |
+|---|---|
+| `./mvnw test` | Tests unitarios y escenarios de Cucumber |
+| `./mvnw verify` | Lo anterior, las pruebas de integración y el informe de JaCoCo (`target/site/jacoco/index.html`) |
+
+### Análisis con SonarQube
+
+1. `docker compose up -d` y entrar en http://localhost:9000 (admin / admin la primera vez).
+2. *My Account → Security*: generar un token de tipo *User token*.
+3. Lanzar el análisis pasando el token por línea de comandos (nunca se guarda en el repositorio):
+
+   ```bash
+   ./mvnw clean verify sonar:sonar "-Dsonar.login=TU_TOKEN"
+   ```
+
+   El `pom.xml` ya apunta a `target/site/jacoco/jacoco.xml`, así que la cobertura aparece en el proyecto **kata-store**.
+
+## Cobertura local con JaCoCo
+
+![Cobertura con JaCoCo](docs/jacoco.png)
+
 ## Mi captura de SonarQube
 
-<!-- Sustituye esta línea por tu captura: ![Cobertura en SonarQube](docs/sonar.png) -->
+![Cobertura en SonarQube](docs/sonar.png)
