@@ -6,6 +6,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.kata.store.domain.Order;
 import org.kata.store.domain.OrderStatus;
 import org.kata.store.exception.InvalidPriceException;
+import org.kata.store.exception.InvalidStatusTransitionException;
 import org.kata.store.exception.OrderNotFoundException;
 import org.kata.store.exception.UserNotFoundException;
 import org.kata.store.repository.OrderRepository;
@@ -154,6 +155,45 @@ class OrderServiceTest {
 
         // Assert
         verify(orderRepository).save(orderIn(OrderStatus.DISPATCHED));
+    }
+
+    @Test
+    void shouldRejectInvalidStatusTransition() {
+        // Arrange
+        when(orderRepository.findById(ORDER_ID)).thenReturn(Optional.of(orderIn(OrderStatus.DRAFT)));
+
+        // Act
+        InvalidStatusTransitionException exception = assertThrows(InvalidStatusTransitionException.class,
+                () -> orderService.changeStatus(ORDER_ID, OrderStatus.DELIVERED));
+
+        // Assert
+        assertEquals("Order 10 cannot move from DRAFT to DELIVERED: the next status is PROCESSED",
+                exception.getMessage());
+    }
+
+    @Test
+    void shouldNotSaveOrderWhenTransitionIsInvalid() {
+        // Arrange
+        when(orderRepository.findById(ORDER_ID)).thenReturn(Optional.of(orderIn(OrderStatus.DRAFT)));
+
+        // Act
+        assertThrows(InvalidStatusTransitionException.class,
+                () -> orderService.changeStatus(ORDER_ID, OrderStatus.DELIVERED));
+
+        // Assert
+        verify(orderRepository, never()).save(any());
+    }
+
+    @Test
+    void shouldNotSaveDeliveredOrderWhenAdvancing() {
+        // Arrange
+        when(orderRepository.findById(ORDER_ID)).thenReturn(Optional.of(orderIn(OrderStatus.DELIVERED)));
+
+        // Act
+        assertThrows(InvalidStatusTransitionException.class, () -> orderService.advanceOrder(ORDER_ID));
+
+        // Assert
+        verify(orderRepository, never()).save(any());
     }
 
     private static Order orderIn(OrderStatus status) {
