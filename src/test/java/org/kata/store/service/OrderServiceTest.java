@@ -64,7 +64,7 @@ class OrderServiceTest {
         orderService.createOrder(USER_ID, PRICE);
 
         // Assert
-        verify(orderRepository).save(new Order(ORDER_ID, USER_ID, OrderStatus.DRAFT, PRICE));
+        verify(orderRepository).save(orderIn(OrderStatus.DRAFT));
     }
 
     @Test
@@ -77,7 +77,7 @@ class OrderServiceTest {
         Order created = orderService.createOrder(USER_ID, PRICE);
 
         // Assert
-        assertEquals(new Order(ORDER_ID, USER_ID, OrderStatus.DRAFT, PRICE), created);
+        assertEquals(orderIn(OrderStatus.DRAFT), created);
     }
 
     @Test
@@ -115,5 +115,9 @@ class OrderServiceTest {
 
         // Assert
         verify(orderRepository, never()).save(any());
+    }
+
+    private static Order orderIn(OrderStatus status) {
+        return new Order(ORDER_ID, USER_ID, status, PRICE);
     }
 }

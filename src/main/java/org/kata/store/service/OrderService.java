@@ -18,11 +18,15 @@ public class OrderService {
     }
 
     public Order createOrder(long userId, BigDecimal price) {
-        if (!userRepository.existsById(userId)) {
-            throw new UserNotFoundException(userId);
-        }
+        ensureUserExists(userId);
         Order order = Order.create(orderRepository.nextId(), userId, price);
         orderRepository.save(order);
         return order;
+    }
+
+    private void ensureUserExists(long userId) {
+        if (!userRepository.existsById(userId)) {
+            throw new UserNotFoundException(userId);
+        }
     }
 }
