@@ -154,6 +154,20 @@ class OrderTest {
         assertThrows(InvalidStatusTransitionException.class, () -> order.moveTo(current));
     }
 
+    @ParameterizedTest(name = "DELIVERED -> {0}")
+    @EnumSource(OrderStatus.class)
+    void shouldNotMoveDeliveredOrderToAnyStatus(OrderStatus target) {
+        // Arrange
+        Order delivered = orderIn(OrderStatus.DELIVERED);
+
+        // Act
+        InvalidStatusTransitionException exception = assertThrows(InvalidStatusTransitionException.class,
+                () -> delivered.moveTo(target));
+
+        // Assert
+        assertEquals("Order 10 is already DELIVERED and cannot change its status", exception.getMessage());
+    }
+
     private static Order orderIn(OrderStatus status) {
         return new Order(ORDER_ID, USER_ID, status, PRICE);
     }
