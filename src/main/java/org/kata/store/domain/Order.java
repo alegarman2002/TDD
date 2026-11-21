@@ -14,6 +14,10 @@ public record Order(long id, long userId, OrderStatus status, BigDecimal price) 
         return new Order(id, userId, OrderStatus.DRAFT, price);
     }
 
+    public Order advance() {
+        return new Order(id, userId, OrderStatus.PROCESSED, price);
+    }
+
     private static void requirePositive(BigDecimal price) {
         if (price == null) {
             throw InvalidPriceException.required();
