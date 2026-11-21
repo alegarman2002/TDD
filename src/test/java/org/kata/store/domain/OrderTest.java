@@ -63,7 +63,11 @@ class OrderTest {
     }
 
     @ParameterizedTest(name = "{0} -> {1}")
-    @CsvSource({"DRAFT, PROCESSED"})
+    @CsvSource({
+            "DRAFT,      PROCESSED",
+            "PROCESSED,  DISPATCHED",
+            "DISPATCHED, DELIVERED"
+    })
     void shouldAdvanceToNextStatus(OrderStatus current, OrderStatus expectedNext) {
         // Arrange
         Order order = orderIn(current);
