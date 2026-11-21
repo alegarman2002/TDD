@@ -1,5 +1,6 @@
 package org.kata.store.service;
 
+import org.kata.store.domain.Order;
 import org.kata.store.exception.UserNotFoundException;
 import org.kata.store.repository.OrderRepository;
 import org.kata.store.repository.UserRepository;
@@ -20,5 +21,6 @@ public class OrderService {
         if (!userRepository.existsById(userId)) {
             throw new UserNotFoundException(userId);
         }
+        orderRepository.save(Order.create(orderRepository.nextId(), userId, price));
     }
 }
