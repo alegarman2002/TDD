@@ -22,6 +22,10 @@ public record Order(long id, long userId, OrderStatus status, BigDecimal price) 
         return withStatus(status.next());
     }
 
+    public Order moveTo(OrderStatus target) {
+        return withStatus(target);
+    }
+
     private Order withStatus(OrderStatus newStatus) {
         return new Order(id, userId, newStatus, price);
     }
