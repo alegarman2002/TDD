@@ -5,6 +5,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.kata.store.exception.InvalidPriceException;
+import org.kata.store.exception.InvalidStatusTransitionException;
 
 import java.math.BigDecimal;
 
@@ -77,6 +78,19 @@ class OrderTest {
 
         // Assert
         assertEquals(expectedNext, advanced.status());
+    }
+
+    @Test
+    void shouldNotChangeStatusWhenDelivered() {
+        // Arrange
+        Order delivered = orderIn(OrderStatus.DELIVERED);
+
+        // Act
+        InvalidStatusTransitionException exception = assertThrows(InvalidStatusTransitionException.class,
+                delivered::advance);
+
+        // Assert
+        assertEquals("Order 10 is already DELIVERED and cannot change its status", exception.getMessage());
     }
 
     private static Order orderIn(OrderStatus status) {
