@@ -27,20 +27,21 @@ public class OrderService {
     }
 
     public void advanceOrder(long orderId) {
-        Order order = orderRepository.findById(orderId)
-                .orElseThrow(() -> new OrderNotFoundException(orderId));
-        orderRepository.save(order.advance());
+        orderRepository.save(findOrderOrThrow(orderId).advance());
     }
 
     public void changeStatus(long orderId, OrderStatus target) {
-        Order order = orderRepository.findById(orderId)
-                .orElseThrow(() -> new OrderNotFoundException(orderId));
-        orderRepository.save(order.moveTo(target));
+        orderRepository.save(findOrderOrThrow(orderId).moveTo(target));
     }
 
     private void ensureUserExists(long userId) {
         if (!userRepository.existsById(userId)) {
             throw new UserNotFoundException(userId);
         }
+    }
+
+    private Order findOrderOrThrow(long orderId) {
+        return orderRepository.findById(orderId)
+                .orElseThrow(() -> new OrderNotFoundException(orderId));
     }
 }
