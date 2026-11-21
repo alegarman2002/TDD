@@ -13,9 +13,14 @@ public class UserService {
     }
 
     public void register(long id, String name, String surname) {
+        User user = new User(id, name, surname);
+        ensureIdIsAvailable(id);
+        userRepository.save(user);
+    }
+
+    private void ensureIdIsAvailable(long id) {
         if (userRepository.existsById(id)) {
             throw new UserAlreadyExistsException(id);
         }
-        userRepository.save(new User(id, name, surname));
     }
 }
