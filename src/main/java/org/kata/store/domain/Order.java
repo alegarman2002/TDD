@@ -15,7 +15,8 @@ public record Order(long id, long userId, OrderStatus status, BigDecimal price) 
     }
 
     public Order advance() {
-        return new Order(id, userId, OrderStatus.PROCESSED, price);
+        OrderStatus next = OrderStatus.values()[status.ordinal() + 1];
+        return new Order(id, userId, next, price);
     }
 
     private static void requirePositive(BigDecimal price) {
