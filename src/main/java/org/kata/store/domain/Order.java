@@ -23,6 +23,9 @@ public record Order(long id, long userId, OrderStatus status, BigDecimal price) 
     }
 
     public Order moveTo(OrderStatus target) {
+        if (status.isFinal()) {
+            throw InvalidStatusTransitionException.fromFinalStatus(id, status);
+        }
         if (target != status.next()) {
             throw InvalidStatusTransitionException.notAllowed(id, status, target);
         }
