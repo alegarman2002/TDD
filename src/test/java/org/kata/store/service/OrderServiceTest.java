@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.kata.store.domain.Order;
 import org.kata.store.domain.OrderStatus;
+import org.kata.store.exception.InvalidPriceException;
 import org.kata.store.exception.UserNotFoundException;
 import org.kata.store.repository.OrderRepository;
 import org.kata.store.repository.UserRepository;
@@ -15,6 +16,8 @@ import java.math.BigDecimal;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -75,5 +78,42 @@ class OrderServiceTest {
 
         // Assert
         assertEquals(new Order(ORDER_ID, USER_ID, OrderStatus.DRAFT, PRICE), created);
+    }
+
+    @Test
+    void shouldNotSaveOrderWhenUserDoesNotExist() {
+        // Arrange
+        when(userRepository.existsById(USER_ID)).thenReturn(false);
+
+        // Act
+        assertThrows(UserNotFoundException.class, () -> orderService.createOrder(USER_ID, PRICE));
+
+        // Assert
+        verify(orderRepository, never()).save(any());
+    }
+
+    @Test
+    void shouldRejectOrderWithInvalidPrice() {
+        // Arrange
+        when(userRepository.existsById(USER_ID)).thenReturn(true);
+
+        // Act
+        InvalidPriceException exception = assertThrows(InvalidPriceException.class,
+                () -> orderService.createOrder(USER_ID, BigDecimal.ZERO));
+
+        // Assert
+        assertEquals("Order price must be greater than 0 but was 0", exception.getMessage());
+    }
+
+    @Test
+    void shouldNotSaveOrderWithInvalidPrice() {
+        // Arrange
+        when(userRepository.existsById(USER_ID)).thenReturn(true);
+
+        // Act
+        assertThrows(InvalidPriceException.class, () -> orderService.createOrder(USER_ID, BigDecimal.ZERO));
+
+        // Assert
+        verify(orderRepository, never()).save(any());
     }
 }
