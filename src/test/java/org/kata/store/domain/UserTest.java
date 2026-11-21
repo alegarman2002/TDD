@@ -40,4 +40,16 @@ class UserTest {
         // Assert
         assertEquals("User name is required", exception.getMessage());
     }
+
+    @ParameterizedTest(name = "surname = \"{0}\"")
+    @NullAndEmptySource
+    @ValueSource(strings = {" ", "\t", "   "})
+    void shouldRejectNullOrBlankSurname(String invalidSurname) {
+        // Act
+        InvalidUserException exception = assertThrows(InvalidUserException.class,
+                () -> new User(USER_ID, NAME, invalidSurname));
+
+        // Assert
+        assertEquals("User surname is required", exception.getMessage());
+    }
 }
