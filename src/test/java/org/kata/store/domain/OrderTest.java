@@ -3,6 +3,7 @@ package org.kata.store.domain;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.kata.store.exception.InvalidPriceException;
 import org.kata.store.exception.InvalidStatusTransitionException;
@@ -127,6 +128,30 @@ class OrderTest {
         // Assert
         assertEquals("Order 10 cannot move from %s to %s: the next status is %s"
                 .formatted(current, skippedTarget, expectedNext), exception.getMessage());
+    }
+
+    @ParameterizedTest(name = "{0} -> {1}")
+    @CsvSource({
+            "PROCESSED,  DRAFT",
+            "DISPATCHED, PROCESSED",
+            "DISPATCHED, DRAFT"
+    })
+    void shouldNotMoveBackwards(OrderStatus current, OrderStatus previous) {
+        // Arrange
+        Order order = orderIn(current);
+
+        // Act & Assert
+        assertThrows(InvalidStatusTransitionException.class, () -> order.moveTo(previous));
+    }
+
+    @ParameterizedTest(name = "{0} -> {0}")
+    @EnumSource(value = OrderStatus.class, names = {"DRAFT", "PROCESSED", "DISPATCHED"})
+    void shouldNotMoveToTheSameStatus(OrderStatus current) {
+        // Arrange
+        Order order = orderIn(current);
+
+        // Act & Assert
+        assertThrows(InvalidStatusTransitionException.class, () -> order.moveTo(current));
     }
 
     private static Order orderIn(OrderStatus status) {
