@@ -7,15 +7,19 @@ import java.math.BigDecimal;
 public record Order(long id, long userId, OrderStatus status, BigDecimal price) {
 
     public Order {
-        if (price == null) {
-            throw new InvalidPriceException("Order price is required");
-        }
-        if (price.compareTo(BigDecimal.ZERO) <= 0) {
-            throw new InvalidPriceException("Order price must be greater than 0 but was " + price.toPlainString());
-        }
+        requirePositive(price);
     }
 
     public static Order create(long id, long userId, BigDecimal price) {
         return new Order(id, userId, OrderStatus.DRAFT, price);
+    }
+
+    private static void requirePositive(BigDecimal price) {
+        if (price == null) {
+            throw InvalidPriceException.required();
+        }
+        if (price.signum() <= 0) {
+            throw InvalidPriceException.notPositive(price);
+        }
     }
 }
