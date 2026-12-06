@@ -4,6 +4,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.kata.store.domain.Order;
 import org.kata.store.domain.OrderStatus;
+import org.kata.store.exception.UserAlreadyExistsException;
 import org.kata.store.repository.OrderRepository;
 import org.kata.store.repository.UserRepository;
 import org.kata.store.repository.jdbc.JdbcOrderRepository;
@@ -22,6 +23,8 @@ import java.sql.SQLException;
 import java.sql.Statement;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Integration test against a real PostgreSQL started by Testcontainers. Needs Docker: without it, it is skipped.
@@ -31,6 +34,7 @@ class PostgresOrderRegistryIT {
 
     private static final long USER_ID = 1L;
     private static final BigDecimal PRICE = new BigDecimal("49.99");
+    private static final long ORDER_THAT_DOES_NOT_EXIST = 999L;
 
     @Container
     private static final PostgreSQLContainer<?> POSTGRES =
@@ -65,6 +69,21 @@ class PostgresOrderRegistryIT {
         // Assert
         Order stored = orderRepository.findById(order.id()).orElseThrow();
         assertEquals(new Order(order.id(), USER_ID, OrderStatus.DELIVERED, PRICE), stored);
+    }
+
+    @Test
+    void shouldRejectSecondRegistrationWithTheSameIdStoredInPostgres() {
+        // Arrange
+        userService.register(USER_ID, "Ana", "García");
+
+        // Act & Assert
+        assertThrows(UserAlreadyExistsException.class, () -> userService.register(USER_ID, "Luis", "Pérez"));
+    }
+
+    @Test
+    void shouldNotFindAnOrderThatWasNeverStored() {
+        // Act & Assert
+        assertTrue(orderRepository.findById(ORDER_THAT_DOES_NOT_EXIST).isEmpty());
     }
 
     private static DataSource dataSourceFor(PostgreSQLContainer<?> postgres) {
