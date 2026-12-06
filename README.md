@@ -98,7 +98,7 @@ La nota máxima es 10 y para aprobar hace falta un 5.
 
 - [x] `mvn clean verify` termina en `BUILD SUCCESS`.
 - [x] El historial de commits muestra las fases rojo, verde y refactor.
-- [ ] La cobertura en SonarQube es ≥ 80 % y la captura está en este README.
+- [x] La cobertura en SonarQube es ≥ 80 % y la captura está en este README.
 - [x] No hay ningún token ni contraseña en el repositorio.
 - [x] Los tests siguen el patrón AAA y tienen nombres que explican el comportamiento.
 
@@ -128,7 +128,7 @@ Tienes ejemplos resueltos de Mockito, Cucumber y Testcontainers en la rama `feat
 | | |
 |---|---|
 | Tests | **75 en verde**: 60 unitarios (JUnit 5 + Mockito), 9 escenarios de Cucumber y 6 de integración (3 en memoria y 3 contra PostgreSQL) |
-| Cobertura (JaCoCo) | **100 %** de líneas, instrucciones y ramas (143/143 líneas, 20/20 ramas) |
+| Cobertura | **100 %** en JaCoCo (143/143 líneas, 20/20 ramas) y en SonarQube, con 0 bugs y 0 *code smells* |
 | Historial | 23 commits `red`, 23 `green`, 11 `refactor` y 8 `test` (casos límite) |
 | Extra: Cucumber | 9 escenarios ejecutándose con sus steps |
 | Extra: Testcontainers | `PostgresOrderRegistryIT`: los servicios reales guardan en un PostgreSQL 16 de verdad levantado en Docker |
@@ -257,5 +257,8 @@ Docker ese test se salta y el resto del build sigue igual.
 ![Cobertura con JaCoCo](docs/jacoco.png)
 
 ## Mi captura de SonarQube
+
+Análisis de SonarQube 9.9 Community sobre el código completo (*Overall Code*): Quality Gate superado, **100 % de
+cobertura** sobre 143 líneas, 0 bugs, 0 vulnerabilidades, 0 *code smells* y 0 % de duplicación.
 
 ![Cobertura en SonarQube](docs/sonar.png)
