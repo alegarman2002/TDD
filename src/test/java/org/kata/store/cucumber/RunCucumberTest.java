@@ -12,7 +12,11 @@ import static io.cucumber.junit.platform.engine.Constants.PLUGIN_PUBLISH_QUIET_P
 /**
  * Runs the Gherkin scenarios of src/test/resources/features with the steps of this package (see {@link OrderSteps}).
  * Executed by Surefire with {@code mvn test}.
+ * <p>
+ * S2187 ("add some tests to this class") is a false positive: the tests of this suite are the scenarios of the
+ * .feature files, not methods of the class.
  */
+@SuppressWarnings("java:S2187")
 @Suite(failIfNoTests = false)
 @IncludeEngines("cucumber")
 @SelectPackages("features")
