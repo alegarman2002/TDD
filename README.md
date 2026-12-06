@@ -127,10 +127,11 @@ Tienes ejemplos resueltos de Mockito, Cucumber y Testcontainers en la rama `feat
 
 | | |
 |---|---|
-| Tests | **67 en verde**: 55 unitarios (JUnit 5 + Mockito), 9 escenarios de Cucumber y 3 de integración |
-| Cobertura (JaCoCo) | **100 %** de líneas, instrucciones y ramas (91/91 líneas, 18/18 ramas) |
-| Historial | 22 commits `red`, 22 `green`, 9 `refactor` y 6 `test` (casos límite) |
-| Extra | Cucumber con 9 escenarios ejecutándose con sus steps |
+| Tests | **75 en verde**: 60 unitarios (JUnit 5 + Mockito), 9 escenarios de Cucumber y 6 de integración (3 en memoria y 3 contra PostgreSQL) |
+| Cobertura (JaCoCo) | **100 %** de líneas, instrucciones y ramas (143/143 líneas, 20/20 ramas) |
+| Historial | 23 commits `red`, 23 `green`, 11 `refactor` y 8 `test` (casos límite) |
+| Extra: Cucumber | 9 escenarios ejecutándose con sus steps |
+| Extra: Testcontainers | `PostgresOrderRegistryIT`: los servicios reales guardan en un PostgreSQL 16 de verdad levantado en Docker |
 
 ## Diseño
 
@@ -138,9 +139,12 @@ Tienes ejemplos resueltos de Mockito, Cucumber y Testcontainers en la rama `feat
 org.kata.store
 ├── domain        User, Order (records inmutables) y OrderStatus (enum con la regla de transición)
 ├── exception     StoreException y sus hijas: una excepción por regla de negocio, con mensaje claro
-├── repository    UserRepository, OrderRepository (interfaces = dependencias que se mockean)
-│   └── inmemory  InMemoryUserRepository, InMemoryOrderRepository (implementaciones reales)
+├── repository    UserRepository, OrderRepository (interfaces = dependencias que se mockean) y RepositoryException
+│   ├── inmemory  InMemoryUserRepository, InMemoryOrderRepository (implementaciones reales en memoria)
+│   └── jdbc      JdbcUserRepository, JdbcOrderRepository (PostgreSQL) y JdbcClient (conexiones y errores SQL)
 └── service       UserService, OrderService (lógica de negocio, reciben los repositorios por constructor)
+
+src/main/resources/db/schema.sql   tablas users y orders, y la secuencia de ids de pedido
 ```
 
 Decisiones principales:
@@ -155,6 +159,11 @@ Decisiones principales:
 - **Ids de pedido generados por el repositorio** (`nextId()`), de modo que en los tests se pueden fijar con un stub.
 - **SOLID:** cada servicio tiene una responsabilidad, depende de interfaces (inversión de dependencias) y las
   interfaces solo tienen los métodos que hacen falta (segregación). Las excepciones construyen su propio mensaje.
+- **Persistencia intercambiable.** Para añadir PostgreSQL no hubo que tocar ni el dominio ni los servicios: basta con
+  pasarles los repositorios JDBC en lugar de los de memoria. Las reglas de negocio siguen en Java; la base de datos
+  solo añade una segunda barrera (`NOT NULL`, clave foránea a `users` y `CHECK (price > 0)`).
+- **Errores técnicos separados de los de negocio.** Un fallo de la base de datos se envuelve en `RepositoryException`,
+  que no hereda de `StoreException`: no es una regla incumplida y no debe confundirse con una.
 
 ## Reglas implementadas y dónde se prueban
 
@@ -162,14 +171,16 @@ Decisiones principales:
 |---|---|---|
 | Alta de usuario con id, nombre y apellidos | `UserTest`, `UserServiceTest.shouldSaveNewUser` | IT |
 | Nombre y apellidos obligatorios (nulo, vacío o en blanco) | `UserTest` (parametrizados) | — |
-| No dos usuarios con el mismo id | `UserServiceTest` | IT |
+| No dos usuarios con el mismo id | `UserServiceTest` | IT, PostgreSQL |
 | Un pedido nuevo empieza en `DRAFT` | `OrderTest`, `OrderServiceTest` | Cucumber |
 | Solo se crean pedidos de usuarios existentes | `OrderServiceTest` | IT, Cucumber |
 | Precio > 0 (0, 0.00, -0.01, negativos, nulo; 0.01 se acepta) | `OrderTest`, `OrderServiceTest` | Cucumber |
-| Avanzar al siguiente estado | `OrderTest`, `OrderServiceTest` | IT, Cucumber |
+| Avanzar al siguiente estado | `OrderTest`, `OrderServiceTest` | IT, Cucumber, PostgreSQL |
 | No saltar, no retroceder, no quedarse igual | `OrderTest`, `OrderServiceTest` | Cucumber |
 | `DELIVERED` es final | `OrderTest`, `OrderServiceTest` | Cucumber |
-| Pedido inexistente | `OrderServiceTest` | — |
+| Pedido inexistente | `OrderServiceTest` | PostgreSQL (`findById` vacío) |
+
+En la tabla, *IT* es `OrderRegistryIT` (en memoria) y *PostgreSQL* es `PostgresOrderRegistryIT` (Testcontainers).
 
 ## Cómo están hechos los tests
 
@@ -177,7 +188,7 @@ Decisiones principales:
 - **Un comportamiento por test** y nombres que lo describen (`shouldNotSkipStatus`, `shouldNotSaveOrderWithInvalidPrice`…).
   Los casos límite se agrupan con `@ParameterizedTest` (`@ValueSource`, `@NullAndEmptySource`, `@CsvSource`, `@EnumSource`).
 - **FIRST:** sin estado compartido (cada test crea sus objetos en `@BeforeEach` o en el propio test), sin red,
-  ficheros ni reloj, y la suite completa tarda unos 2 segundos (casi todo es el arranque de Mockito).
+  ficheros ni reloj, y los tests unitarios tardan unos 2 segundos (casi todo es el arranque de Mockito).
 - **Mockito solo para los repositorios**, nunca para la clase bajo prueba, con `MockitoExtension` (strict stubs):
   - *Stub* (`when(...).thenReturn(...)`) para fijar lo que devuelve la dependencia: usuario existente o no, id generado, pedido encontrado.
   - *Mock* (`verify(...)`) solo cuando el comportamiento que se prueba es la interacción: que se guarda el pedido
@@ -187,6 +198,14 @@ Decisiones principales:
   del repositorio.
 - **Cucumber** (`orders.feature` y `OrderSteps`): los requisitos escritos en Gherkin se ejecutan contra la aplicación real.
   Incluye un `Scenario Outline` con los tres avances de estado y escenarios para cada regla que se rechaza.
+- **Testcontainers** (`PostgresOrderRegistryIT`): arranca un `postgres:16-alpine` una sola vez para la clase, crea el
+  esquema con `db/schema.sql` y conecta los servicios reales a los repositorios JDBC. Cada test empieza con las tablas
+  vacías y la secuencia reiniciada (`TRUNCATE` + `ALTER SEQUENCE ... RESTART` en `@BeforeEach`), así que son
+  independientes y repetibles. Comprueba el flujo completo hasta `DELIVERED`, el usuario duplicado y el pedido que no existe.
+  Lleva `@Testcontainers(disabledWithoutDocker = true)`: sin Docker se salta en lugar de fallar.
+- **Errores de la base de datos** (`JdbcUserRepositoryTest`, `JdbcOrderRepositoryTest`): un *stub* de `DataSource`
+  que lanza `SQLException` simula una base de datos caída, y los tests comprueban que cada operación la convierte en
+  `RepositoryException` con un mensaje claro y la causa original. Así no hace falta romper un contenedor para probarlo.
 
 ## El ciclo TDD en el historial
 
@@ -205,6 +224,9 @@ Cada comportamiento sigue `red: <test>` → `green: <test>` → `refactor: <qué
   servicios y crear la jerarquía `StoreException`.
 - Los commits `test:` añaden casos límite que **ya** pasaban por diseño (precio 0.01, retroceder, no guardar cuando se
   rechaza…). Se marcan aparte para no fingir un rojo que no existió.
+- **PostgreSQL también con TDD:** `red: PostgresOrderRegistryIT ...` no compilaba porque los repositorios JDBC no
+  existían; `green` añade el esquema y los repositorios; después vienen los casos de usuario duplicado y pedido
+  inexistente, y el refactor `extract JDBC boilerplate into JdbcClient` quita el `try/catch` repetido en cada método.
 
 ## Cómo ejecutarlo
 
@@ -214,6 +236,9 @@ No hace falta tener Maven instalado: el proyecto incluye el *Maven Wrapper* (usa
 |---|---|
 | `./mvnw test` | Tests unitarios y escenarios de Cucumber |
 | `./mvnw verify` | Lo anterior, las pruebas de integración y el informe de JaCoCo (`target/site/jacoco/index.html`) |
+
+`PostgresOrderRegistryIT` necesita Docker en marcha (la primera vez descarga la imagen `postgres:16-alpine`). Sin
+Docker ese test se salta y el resto del build sigue igual.
 
 ### Análisis con SonarQube
 
